@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Expense Tracker</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #f0f2f5;
+      color: #333;
+    }
+
+    header {
+      background: #2c3e50;
+      color: white;
+      padding: 16px 32px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    header h1 { font-size: 1.4rem; }
+
+    #logout-btn {
+      background: #e74c3c;
+      color: white;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 6px;
+      cursor: pointer;
+      display: none;
+    }
+
+    .container { max-width: 820px; margin: 32px auto; padding: 0 16px; }
+
+    .card {
+      background: white;
+      border-radius: 10px;
+      padding: 24px;
+      margin-bottom: 24px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+
+    .card h2 { margin-bottom: 16px; font-size: 1.1rem; color: #2c3e50; }
+
+    input, select {
+      width: 100%;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      font-size: 0.95rem;
+    }
+
+    button.primary {
+      width: 100%;
+      padding: 11px;
+      background: #2c3e50;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      font-size: 1rem;
+      cursor: pointer;
+    }
+
+    button.primary:hover { background: #1a252f; }
+
+    .toggle-link {
+      text-align: center;
+      margin-top: 12px;
+      font-size: 0.9rem;
+      color: #555;
+    }
+
+    .toggle-link span {
+      color: #2980b9;
+      cursor: pointer;
+      text-decoration: underline;
+    }
+
+    #app { display: none; }
+
+    .summary {
+      display: flex;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .summary-box {
+      flex: 1;
+      background: white;
+      border-radius: 10px;
+      padding: 20px;
+      text-align: center;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+
+    .summary-box .label { font-size: 0.85rem; color: #888; margin-bottom: 6px; }
+    .summary-box .value { font-size: 1.8rem; font-weight: 700; color: #2c3e50; }
+
+    .add-row {
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr auto;
+      gap: 10px;
+      align-items: end;
+    }
+
+    .add-row input, .add-row select { margin-bottom: 0; }
+
+    .add-row button {
+      padding: 10px 18px;
+      background: #27ae60;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.95rem;
+      white-space: nowrap;
+    }
+
+    .add-row button:hover { background: #1e8449; }
+
+    .filter-row {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .filter-row select { margin-bottom: 0; flex: 1; }
+
+    .filter-row button {
+      padding: 10px 16px;
+      background: #2980b9;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .expense-list { list-style: none; }
+
+    .expense-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 0;
+      border-bottom: 1px solid #f0f0f0;
+    }
+
+    .expense-item:last-child { border-bottom: none; }
+
+    .expense-info .title { font-weight: 600; font-size: 0.95rem; }
+    .expense-info .meta { font-size: 0.8rem; color: #888; margin-top: 3px; }
+
+    .expense-right { display: flex; align-items: center; gap: 16px; }
+
+    .amount { font-weight: 700; font-size: 1.05rem; color: #e74c3c; }
+
+    .delete-btn {
+      background: none;
+      border: none;
+      color: #ccc;
+      cursor: pointer;
+      font-size: 1.1rem;
+    }
+
+    .delete-btn:hover { color: #e74c3c; }
+
+    .badge {
+      padding: 3px 10px;
+      border-radius: 20px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      background: #eaf4fb;
+      color: #2980b9;
+    }
+
+    .msg { text-align: center; padding: 12px; border-radius: 6px; margin-bottom: 12px; font-size: 0.9rem; }
+    .msg.error { background: #fdecea; color: #c0392b; }
+    .msg.success { background: #eafaf1; color: #1e8449; }
+
+    #auth-msg, #add-msg { min-height: 36px; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>💰 Expense Tracker</h1>
+  <button id="logout-btn" onclick="logout()">Logout</button>
+</header>
+
+<!-- Auth Section -->
+<div class="container" id="auth-section">
+  <div class="card" style="max-width:420px;margin:0 auto;">
+    <h2 id="auth-title">Login</h2>
+    <div id="auth-msg"></div>
+    <input type="text" id="auth-username" placeholder="Username" />
+    <input type="password" id="auth-password" placeholder="Password" />
+    <button class="primary" onclick="handleAuth()">Login</button>
+    <div class="toggle-link">
+      Don't have an account? <span onclick="toggleAuthMode()">Register</span>
+    </div>
+  </div>
+</div>
+
+<!-- Main App -->
+<div class="container" id="app">
+
+  <!-- Summary -->
+  <div class="summary">
+    <div class="summary-box">
+      <div class="label">Total Expenses</div>
+      <div class="value" id="total-amount">₹0</div>
+    </div>
+    <div class="summary-box">
+      <div class="label">No. of Entries</div>
+      <div class="value" id="total-count">0</div>
+    </div>
+  </div>
+
+  <!-- Add Expense -->
+  <div class="card">
+    <h2>Add Expense</h2>
+    <div id="add-msg"></div>
+    <div class="add-row">
+      <input type="text" id="exp-title" placeholder="Title (e.g. Coffee)" />
+      <input type="number" id="exp-amount" placeholder="Amount" />
+      <select id="exp-category">
+        <option value="">Category</option>
+        <option>Food</option>
+        <option>Transport</option>
+        <option>Shopping</option>
+        <option>Health</option>
+        <option>Entertainment</option>
+        <option>Other</option>
+      </select>
+      <button onclick="addExpense()">+ Add</button>
+    </div>
+  </div>
+
+  <!-- Expense List -->
+  <div class="card">
+    <h2>My Expenses</h2>
+    <div class="filter-row">
+      <select id="filter-category" onchange="loadExpenses()">
+        <option value="">All Categories</option>
+        <option>Food</option>
+        <option>Transport</option>
+        <option>Shopping</option>
+        <option>Health</option>
+        <option>Entertainment</option>
+        <option>Other</option>
+      </select>
+    </div>
+    <ul class="expense-list" id="expense-list">
+      <li style="text-align:center;color:#aaa;padding:20px;">No expenses yet.</li>
+    </ul>
+  </div>
+
+</div>
+
+<script>
+  let token = localStorage.getItem('token');
+  let isLoginMode = true;
+
+  if (token) showApp();
+
+  function toggleAuthMode() {
+    isLoginMode = !isLoginMode;
+    document.getElementById('auth-title').textContent = isLoginMode ? 'Login' : 'Register';
+    document.querySelector('.toggle-link').innerHTML = isLoginMode
+      ? `Don't have an account? <span onclick="toggleAuthMode()">Register</span>`
+      : `Already have an account? <span onclick="toggleAuthMode()">Login</span>`;
+    document.getElementById('auth-msg').innerHTML = '';
+  }
+
+  async function handleAuth() {
+    const username = document.getElementById('auth-username').value.trim();
+    const password = document.getElementById('auth-password').value.trim();
+    if (!username || !password) return showMsg('auth-msg', 'Fill in all fields.', 'error');
+
+    const endpoint = isLoginMode ? '/api/auth/login' : '/api/auth/register';
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, password })
+    });
+    const data = await res.json();
+
+    if (!res.ok) return showMsg('auth-msg', data.message, 'error');
+
+    if (isLoginMode) {
+      localStorage.setItem('token', data.token);
+      token = data.token;
+      showApp();
+    } else {
+      showMsg('auth-msg', 'Registered! Please login.', 'success');
+      toggleAuthMode();
+    }
+  }
+
+  function showApp() {
+    document.getElementById('auth-section').style.display = 'none';
+    document.getElementById('app').style.display = 'block';
+    document.getElementById('logout-btn').style.display = 'block';
+    loadExpenses();
+  }
+
+  function logout() {
+    localStorage.removeItem('token');
+    token = null;
+    document.getElementById('auth-section').style.display = 'block';
+    document.getElementById('app').style.display = 'none';
+    document.getElementById('logout-btn').style.display = 'none';
+  }
+
+  async function loadExpenses() {
+    const category = document.getElementById('filter-category').value;
+    const url = '/api/expenses' + (category ? `?category=${category}` : '');
+    const res = await fetch(url, { headers: { 'authorization': token } });
+    const expenses = await res.json();
+
+    const list = document.getElementById('expense-list');
+    if (!expenses.length) {
+      list.innerHTML = '<li style="text-align:center;color:#aaa;padding:20px;">No expenses found.</li>';
+      document.getElementById('total-amount').textContent = '₹0';
+      document.getElementById('total-count').textContent = '0';
+      return;
+    }
+
+    const total = expenses.reduce((sum, e) => sum + e.amount, 0);
+    document.getElementById('total-amount').textContent = '₹' + total.toLocaleString('en-IN');
+    document.getElementById('total-count').textContent = expenses.length;
+
+    list.innerHTML = expenses.map(e => `
+      <li class="expense-item">
+        <div class="expense-info">
+          <div class="title">${e.title}</div>
+          <div class="meta">${new Date(e.date).toLocaleDateString('en-IN')} &nbsp;·&nbsp; <span class="badge">${e.category}</span></div>
+        </div>
+        <div class="expense-right">
+          <span class="amount">₹${e.amount.toLocaleString('en-IN')}</span>
+          <button class="delete-btn" onclick="deleteExpense('${e._id}')">✕</button>
+        </div>
+      </li>
+    `).join('');
+  }
+
+  async function addExpense() {
+    const title = document.getElementById('exp-title').value.trim();
+    const amount = document.getElementById('exp-amount').value;
+    const category = document.getElementById('exp-category').value;
+
+    if (!title || !amount || !category) return showMsg('add-msg', 'Fill in all fields.', 'error');
+
+    const res = await fetch('/api/expenses', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'authorization': token },
+      body: JSON.stringify({ title, amount: Number(amount), category })
+    });
+
+    if (!res.ok) return showMsg('add-msg', 'Failed to add.', 'error');
+
+    document.getElementById('exp-title').value = '';
+    document.getElementById('exp-amount').value = '';
+    document.getElementById('exp-category').value = '';
+    showMsg('add-msg', 'Expense added!', 'success');
+    loadExpenses();
+  }
+
+  async function deleteExpense(id) {
+    await fetch(`/api/expenses/${id}`, {
+      method: 'DELETE',
+      headers: { 'authorization': token }
+    });
+    loadExpenses();
+  }
+
+  function showMsg(id, text, type) {
+    const el = document.getElementById(id);
+    el.innerHTML = `<div class="msg ${type}">${text}</div>`;
+    setTimeout(() => el.innerHTML = '', 3000);
+  }
+</script>
+</body>
+</html>
